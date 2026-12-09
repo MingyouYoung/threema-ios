@@ -12,8 +12,8 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: List root files (debug)
-        run: ls -la
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
       - name: Install rustup official
         run: |
@@ -26,7 +26,6 @@ jobs:
         run: |
           source "$HOME/.cargo/env"
           rustc --version && cargo --version
-          rustup target list | grep apple-ios
 
       - name: Replace all Bundle Identifiers
         run: |
@@ -40,10 +39,12 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Clean SPM cache (critical fix)
+      - name: Resolve SPM Dependencies (关键！自动编译libthreema)
         run: |
-          rm -rf .build
-          rm -rf ~/Library/Developer/Xcode/DerivedData/*
+          source "$HOME/.cargo/env"
+          xcodebuild resolvePackageDependencies \
+            -project Threema.xcodeproj \
+            -scheme Threema
 
       - name: Archive project (No signing)
         run: |
