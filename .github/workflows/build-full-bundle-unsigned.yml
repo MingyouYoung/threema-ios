@@ -1,4 +1,4 @@
-name: Build Threema iOS | All targets BundleID=ios.threema.app
+name: Build Threema iOS | Debug Package.swift
 on:
   workflow_dispatch:
 
@@ -39,34 +39,12 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
+      # ========== 方案B关键步骤：打印 Package.swift 全部内容 ==========
+      - name: Show libthreemaSwift/Package.swift
+        run: |
+          echo "===== START libthreemaSwift/Package.swift ====="
+          cat libthreemaSwift/Package.swift
+          echo "===== END libthreemaSwift/Package.swift ====="
+
       - name: List libthreemaSwift contents (debug)
         run: ls -la libthreemaSwift
-
-      - name: Archive project (No signing)
-        run: |
-          source "$HOME/.cargo/env"
-          xcodebuild archive \
-            -project Threema.xcodeproj \
-            -scheme Threema \
-            -destination generic/platform=iOS \
-            -archivePath ./Threema.xcarchive \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Generate exportOptions.plist
-        run: |
-          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgcGxpc3QgUFVCTElDICItLy9BcHBsZS8vRFREIFBMSVNUIDEuMC8vRU4iICJodHRwOi8vd3d3LmFwcGxlLmNvbS9EVERzL1Byb3BlcnR5TGlzdC0xLjAuZHRkIj48cGxpc3QgdmVyc2lvbj0iMS4wIj48ZGljdD48a2V5Pm1ldGhvZDwva2V5PjxzdHJpbmc+ZGV2ZWxvcG1lbnQ8L3N0cmluZz48a2V5PnNpZ25pbmdTdHlsZTwva2V5PjxzdHJpbmc+bWFudWFsPC9zdHJpbmc+PGtleT5zaWduaW5nQ2VydGlmaWNhdGU8L2tleT48c3RyaW5nPjwvc3RyaW5nPjxrZXk+cHJvdmlzaW9uaW5nUHJvZmlsZXM8L2tleT48ZGljdC8+PC9kaWN0PjwvcGxpc3Q+' | base64 -d > exportOptions.plist
-
-      - name: Export unsigned IPA
-        run: |
-          xcodebuild -exportArchive \
-            -archivePath ./Threema.xcarchive \
-            -exportPath ./output \
-            -exportOptionsPlist exportOptions.plist
-
-      - name: Upload IPA Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: threema-all-bundle-unsigned-ipa
-          path: output/*.ipa
