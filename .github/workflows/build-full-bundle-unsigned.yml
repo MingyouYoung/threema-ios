@@ -12,6 +12,9 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: List root files (debug)
+        run: ls -la
+
       - name: Install rustup official
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
