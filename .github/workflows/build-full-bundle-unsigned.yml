@@ -39,23 +39,8 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      # ========= 核心步骤：手动编译libthreema，生成libthreema.xcframework =========
-      - name: Build libthreema rust & create XCFramework
-        run: |
-          source "$HOME/.cargo/env"
-          cd libthreemaSwift/libthreema
-          ls -la
-          # 编译 arm64 iOS
-          cargo build --release --target aarch64-apple-ios
-          # 编译 x86_64 iOS (模拟器)
-          cargo build --release --target x86_64-apple-ios
-          # 打包xcframework
-          mkdir -p ../libthreema.xcframework
-          xcodebuild -create-xcframework \
-            -library target/aarch64-apple-ios/release/liblibthreema.a \
-            -library target/x86_64-apple-ios/release/liblibthreema.a \
-            -output ../libthreema.xcframework
-          ls -la ../libthreema.xcframework
+      - name: List libthreemaSwift contents (debug)
+        run: ls -la libthreemaSwift
 
       - name: Archive project (No signing)
         run: |
