@@ -20,11 +20,13 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           source "$HOME/.cargo/env"
+          rustup target add aarch64-apple-ios x86_64-apple-ios
 
       - name: Check rust install
         run: |
           source "$HOME/.cargo/env"
           rustc --version && cargo --version
+          rustup target list | grep apple-ios
 
       - name: Replace all Bundle Identifiers
         run: |
@@ -35,8 +37,16 @@ jobs:
           sed -i '' 's/ch.threema.app.watchkitextension/ios.threema.app.watchkitextension/g' Threema.xcodeproj/project.pbxproj
           sed -i '' 's/ch.threema.app.complication/ios.threema.app.complication/g' Threema.xcodeproj/project.pbxproj
 
-      - name: Fetch official dependencies (WebRTC)
+      - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
+
+      - name: Build libthreema (Rust XCFramework)
+        run: |
+          source "$HOME/.cargo/env"
+          cd libthreemaSwift
+          ls -la
+          ./build-libthreema.sh
+          ls -la libthreema.xcframework
 
       - name: Archive project (No signing)
         run: |
