@@ -41,7 +41,7 @@ jobs:
       - name: Archive project (No signing)
         run: |
           xcodebuild archive \
-            -workspace Threema.xcworkspace \
+            -project Threema.xcodeproj \
             -scheme Threema \
             -destination generic/platform=iOS \
             -archivePath ./Threema.xcarchive \
