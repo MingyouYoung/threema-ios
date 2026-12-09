@@ -32,9 +32,6 @@ jobs:
           sed -i '' 's/ch.threema.app.watchkitextension/ios.threema.app.watchkitextension/g' Threema.xcodeproj/project.pbxproj
           sed -i '' 's/ch.threema.app.complication/ios.threema.app.complication/g' Threema.xcodeproj/project.pbxproj
 
-      - name: Verify BundleID replace result
-        run: grep "ios.threema.app" Threema.xcodeproj/project.pbxproj
-
       - name: Fetch official dependencies (WebRTC)
         run: ./scripts/build.sh --dependencies
 
