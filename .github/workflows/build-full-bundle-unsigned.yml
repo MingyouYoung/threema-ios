@@ -12,12 +12,13 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Install rustup
+      - name: Install rustup official
         run: |
-          brew install rustup
-          rustup-init -y
-          echo 'source "$HOME/.cargo/env"' >> ~/.zshrc
-          source "$HOME/.cargo/env"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Check rust install
+        run: rustc --version && cargo --version
 
       - name: Replace all Bundle Identifiers
         run: |
@@ -48,11 +49,7 @@ jobs:
 
       - name: Generate exportOptions.plist
         run: |
-          cat > exportOptions.plist <<'BASE64'
-          PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgcGxpc3QgUFVCTElDICItLy9BcHBsZS8vRFREIFBMSVNUIDEuMC8vRU4iICJodHRwOi8vd3d3LmFwcGxlLmNvbS9EVERzL1Byb3BlcnR5TGlzdC0xLjAuZHRkIj48cGxpc3QgdmVyc2lvbj0iMS4wIj48ZGljdD48a2V5Pm1ldGhvZDwva2V5PjxzdHJpbmc+ZGV2ZWxvcG1lbnQ8L3N0cmluZz48a2V5PnNpZ25pbmdTdHlsZTwva2V5PjxzdHJpbmc+bWFudWFsPC9zdHJpbmc+PGtleT5zaWduaW5nQ2VydGlmaWNhdGU8L2tleT48c3RyaW5nPjwvc3RyaW5nPjxrZXk+cHJvdmlzaW9uaW5nUHJvZmlsZXM8L2tleT48ZGljdC8+PC9kaWN0PjwvcGxpc3Q+
-          BASE64
-          base64 -d exportOptions.plist > exportOptions.plist.tmp
-          mv exportOptions.plist.tmp exportOptions.plist
+          echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgcGxpc3QgUFVCTElDICItLy9BcHBsZS8vRFREIFBMSVNUIDEuMC8vRU4iICJodHRwOi8vd3d3LmFwcGxlLmNvbS9EVERzL1Byb3BlcnR5TGlzdC0xLjAuZHRkIj48cGxpc3QgdmVyc2lvbj0iMS4wIj48ZGljdD48a2V5Pm1ldGhvZDwva2V5PjxzdHJpbmc+ZGV2ZWxvcG1lbnQ8L3N0cmluZz48a2V5PnNpZ25pbmdTdHlsZTwva2V5PjxzdHJpbmc+bWFudWFsPC9zdHJpbmc+PGtleT5zaWduaW5nQ2VydGlmaWNhdGU8L2tleT48c3RyaW5nPjwvc3RyaW5nPjxrZXk+cHJvdmlzaW9uaW5nUHJvZmlsZXM8L2tleT48ZGljdC8+PC9kaWN0PjwvcGxpc3Q+' | base64 -d > exportOptions.plist
 
       - name: Export unsigned IPA
         run: |
