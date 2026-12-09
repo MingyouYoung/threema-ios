@@ -36,23 +36,26 @@ jobs:
           sed -i '' 's/ch.threema.app.watchkitextension/ios.threema.app.watchkitextension/g' Threema.xcodeproj/project.pbxproj
           sed -i '' 's/ch.threema.app.complication/ios.threema.app.complication/g' Threema.xcodeproj/project.pbxproj
 
+      # 核心修复：注释掉 binaryTarget，让SPM走源码编译rust，不再依赖预先存在的libthreema.xcframework
+      - name: Patch libthreemaSwift Package.swift, disable binaryTarget
+        run: |
+          cd libthreemaSwift
+          cat Package.swift
+          # 注释 binaryTarget 这一行（适配官方 threema 源码格式）
+          sed -i '' 's/^.*binaryTarget.*libthreema.*$/\/\/ &/' Package.swift
+
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Resolve SPM Dependencies (关键！自动编译libthreema)
-        run: |
-          source "$HOME/.cargo/env"
-          xcodebuild resolvePackageDependencies \
-            -project Threema.xcodeproj \
-            -scheme Threema
-
       - name: Archive project (No signing)
         run: |
+          source "$HOME/.cargo/env"
           xcodebuild archive \
             -project Threema.xcodeproj \
             -scheme Threema \
             -destination generic/platform=iOS \
             -archivePath ./Threema.xcarchive \
+            -resolvePackageDependencies \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
