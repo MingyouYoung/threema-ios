@@ -1,4 +1,4 @@
-name: Build Threema iOS | Route1 Read Makefile + Official make
+name: Build Threema iOS | Route1 Scan + Manual libthreema build
 on:
   workflow_dispatch:
 
@@ -39,26 +39,33 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Read libthreemaSwift Makefile
+      - name: Scan entire repo for Makefile / build scripts
         run: |
-          cd libthreemaSwift
-          echo "===== START Makefile ====="
-          cat Makefile
-          echo "===== END Makefile ====="
+          echo "===== Find all Makefiles ====="
+          find . -name "Makefile" -o -name "makefile" || true
+          echo "===== Find libthreema submodule content ====="
+          ls -la libthreema 2>/dev/null || echo "libthreema dir not present"
+          echo "===== List libthreemaSwift ====="
+          ls -la libthreemaSwift
+          echo "===== Search for build-uniffi / build script ====="
+          find . -name "*.sh" | xargs grep -l "libthreema" || true
 
-      - name: List libthreemaSwift directory
-        run: ls -la libthreemaSwift/
-
-      - name: Build libthreema via official make libthreema-all
+      - name: Try build inside libthreema submodule if exists
         run: |
           source "$HOME/.cargo/env"
-          cd libthreemaSwift
-          make libthreema-all
+          if [ -d libthreema ]; then
+            cd libthreema
+            echo "In libthreema submodule, list:"
+            ls -la
+            # 尝试官方提到的 uniffi 构建脚本
+            if [ -f tools/build-uniffi.sh ]; then
+              bash tools/build-uniffi.sh
+            fi
+          fi
 
-      - name: Verify libthreema.xcframework exists
+      - name: Check if libthreema.xcframework exists
         run: |
-          ls -la libthreemaSwift/
-          test -d libthreemaSwift/libthreema.xcframework && echo "✅ xcframework ready" || echo "❌ xcframework missing"
+          find . -name "libthreema.xcframework" || echo "Not found"
 
       - name: Show libthreemaSwift/Package.swift
         run: |
