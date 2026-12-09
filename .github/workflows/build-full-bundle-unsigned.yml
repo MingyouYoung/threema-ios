@@ -1,19 +1,17 @@
 name: Build Threema iOS | All targets BundleID=ios.threema.app
 on:
-  workflow_dispatch: # 手动触发，只有你点Run workflow才会构建
+  workflow_dispatch:
 
 jobs:
   build_threema:
     runs-on: macos-latest
     steps:
-      # 1.拉取完整源码 + 全部子模块（Threema项目强依赖大量submodule，缺一不可）
       - name: Checkout full source & submodules
         uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
 
-      # 2.安装rustup，编译SaltyRTC加密模块必需
       - name: Install rustup
         run: |
           brew install rustup
@@ -21,7 +19,6 @@ jobs:
           echo 'source "$HOME/.cargo/env"' >> ~/.zshrc
           source "$HOME/.cargo/env"
 
-      # 3.批量替换项目内所有Target的Bundle ID（主App、扩展、Watch全套）
       - name: Replace all Bundle Identifiers
         run: |
           sed -i '' 's/ch.threema.app/ios.threema.app/g' Threema.xcworkspace/xcshareddata/xcschemes/Threema.xcscheme
@@ -32,15 +29,12 @@ jobs:
           sed -i '' 's/ch.threema.app.watchkitextension/ios.threema.app.watchkitextension/g' Threema.xcodeproj/project.pbxproj
           sed -i '' 's/ch.threema.app.complication/ios.threema.app.complication/g' Threema.xcodeproj/project.pbxproj
 
-      # 【可选校验步骤】打印替换结果，确认修改成功，不需要可以删掉这一段
       - name: Verify BundleID replace result
         run: grep "ios.threema.app" Threema.xcodeproj/project.pbxproj
 
-      # 4.执行官方脚本，下载WebRTC预编译依赖包（最容易超时失败的步骤）
       - name: Fetch official dependencies (WebRTC)
         run: ./scripts/build.sh --dependencies
 
-      # 5.Xcode归档，关闭所有代码签名，只打包不签名
       - name: Archive project (No signing)
         run: |
           xcodebuild archive \
@@ -52,27 +46,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      # 6.自动生成导出配置文件，指定导出无签名开发包
       - name: Generate exportOptions.plist
         run: |
-          cat > exportOptions.plist <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>method</key>
-    <string>development</string>
-    <key>signingStyle</key>
-    <string>manual</string>
-    <key>signingCertificate</key>
-    <string></string>
-    <key>provisioningProfiles</key>
-    <dict/>
-</dict>
-</plist>
-EOF
+          cat > exportOptions.plist <<'BASE64'
+          PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgcGxpc3QgUFVCTElDICItLy9BcHBsZS8vRFREIFBMSVNUIDEuMC8vRU4iICJodHRwOi8vd3d3LmFwcGxlLmNvbS9EVERzL1Byb3BlcnR5TGlzdC0xLjAuZHRkIj48cGxpc3QgdmVyc2lvbj0iMS4wIj48ZGljdD48a2V5Pm1ldGhvZDwva2V5PjxzdHJpbmc+ZGV2ZWxvcG1lbnQ8L3N0cmluZz48a2V5PnNpZ25pbmdTdHlsZTwva2V5PjxzdHJpbmc+bWFudWFsPC9zdHJpbmc+PGtleT5zaWduaW5nQ2VydGlmaWNhdGU8L2tleT48c3RyaW5nPjwvc3RyaW5nPjxrZXk+cHJvdmlzaW9uaW5nUHJvZmlsZXM8L2tleT48ZGljdC8+PC9kaWN0PjwvcGxpc3Q+
+          BASE64
+          base64 -d exportOptions.plist > exportOptions.plist.tmp
+          mv exportOptions.plist.tmp exportOptions.plist
 
-      # 7.从归档包导出最终无签名IPA
       - name: Export unsigned IPA
         run: |
           xcodebuild -exportArchive \
@@ -80,7 +61,6 @@ EOF
             -exportPath ./output \
             -exportOptionsPlist exportOptions.plist
 
-      # 8.上传IPA作为制品，构建完成后你可以下载
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
