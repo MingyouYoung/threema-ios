@@ -40,13 +40,10 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Build libthreema (Rust XCFramework)
+      - name: Clean SPM cache (critical fix)
         run: |
-          source "$HOME/.cargo/env"
-          cd libthreemaSwift
-          ls -la
-          ./build-libthreema.sh
-          ls -la libthreema.xcframework
+          rm -rf .build
+          rm -rf ~/Library/Developer/Xcode/DerivedData/*
 
       - name: Archive project (No signing)
         run: |
