@@ -1,4 +1,4 @@
-name: Build Threema iOS | Route1 Scan + Manual libthreema build
+name: Build Threema iOS | Route 1 - Manual Rust + XCFramework
 on:
   workflow_dispatch:
 
@@ -15,19 +15,30 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
-      - name: Install rustup official
+      - name: Install rustup
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
           source "$HOME/.cargo/env"
+
+      - name: Install matching Rust toolchain
+        run: |
+          source "$HOME/.cargo/env"
+          CHANNEL=$(grep -o 'channel = "[^"]*"' libthreema/rust-toolchain.toml | cut -d'"' -f2)
+          rustup install "$CHANNEL"
           rustup target add aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim
 
-      - name: Check rust install
+      - name: Check rust & cargo
         run: |
           source "$HOME/.cargo/env"
           rustc --version && cargo --version
 
-      - name: Replace all Bundle Identifiers
+      - name: Install uniffi-bindgen
+        run: |
+          source "$HOME/.cargo/env"
+          cargo install uniffi-bindgen
+
+      - name: Replace bundle identifiers
         run: |
           sed -i '' 's/ch.threema.app/ios.threema.app/g' Threema.xcodeproj/project.pbxproj
           sed -i '' 's/ch.threema.app.Share/ios.threema.app.Share/g' Threema.xcodeproj/project.pbxproj
@@ -39,41 +50,38 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Scan entire repo for Makefile / build scripts
+      - name: Inspect Package.swift and build-uniffi.sh
         run: |
-          echo "===== Find all Makefiles ====="
-          find . -name "Makefile" -o -name "makefile" || true
-          echo "===== Find libthreema submodule content ====="
-          ls -la libthreema 2>/dev/null || echo "libthreema dir not present"
-          echo "===== List libthreemaSwift ====="
-          ls -la libthreemaSwift
-          echo "===== Search for build-uniffi / build script ====="
-          find . -name "*.sh" | xargs grep -l "libthreema" || true
+          echo "===== libthreemaSwift/Package.swift ====="
+          cat libthreemaSwift/Package.swift
+          echo -e "\n===== libthreema/tools/build-uniffi.sh ====="
+          cat libthreema/tools/build-uniffi.sh
 
-      - name: Try build inside libthreema submodule if exists
+      - name: Build libthreema for iOS targets
         run: |
           source "$HOME/.cargo/env"
-          if [ -d libthreema ]; then
-            cd libthreema
-            echo "In libthreema submodule, list:"
-            ls -la
-            # 尝试官方提到的 uniffi 构建脚本
-            if [ -f tools/build-uniffi.sh ]; then
-              bash tools/build-uniffi.sh
-            fi
-          fi
+          cd libthreema
+          for target in aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim; do
+            echo "Building target: $target"
+            cargo build --locked -p libthreema --release --target "$target"
+          done
 
-      - name: Check if libthreema.xcframework exists
+      - name: Create libthreema.xcframework
         run: |
-          find . -name "libthreema.xcframework" || echo "Not found"
+          source "$HOME/.cargo/env"
+          cd libthreema
+          OUT="../libthreemaSwift/libthreema.xcframework"
+          rm -rf "$OUT"
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/liblibthreema.a \
+            -library target/x86_64-apple-ios/release/liblibthreema.a \
+            -library target/aarch64-apple-ios-sim/release/liblibthreema.a \
+            -output "$OUT"
 
-      - name: Show libthreemaSwift/Package.swift
-        run: |
-          echo "===== START libthreemaSwift/Package.swift ====="
-          cat libthreemaSwift/Package.swift
-          echo "===== END libthreemaSwift/Package.swift ====="
+      - name: Verify framework output
+        run: ls -la libthreemaSwift/libthreema.xcframework
 
-      - name: Try normal build
+      - name: Try xcodebuild build
         run: |
           source "$HOME/.cargo/env"
           xcodebuild build \
@@ -84,7 +92,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Archive project (No signing)
+      - name: Archive project
         run: |
           source "$HOME/.cargo/env"
           xcodebuild archive \
@@ -96,7 +104,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Generate exportOptions.plist
+      - name: Prepare exportOptions.plist
         run: |
           echo 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgcGxpc3QgUFVCTElDICItLy9BcHBsZS8vRFREIFBMSVNUIDEuMC8vRU4iICJodHRwOi8vd3d3LmFwcGxlLmNvbS9EVERzL1Byb3BlcnR5TGlzdC0xLjAuZHRkIj48cGxpc3QgdmVyc2lvbj0iMS4wIj48ZGljdD48a2V5Pm1ldGhvZDwva2V5PjxzdHJpbmc+ZGV2ZWxvcG1lbnQ8L3N0cmluZz48a2V5PnNpZ25pbmdTdHlsZTwva2V5PjxzdHJpbmc+bWFudWFsPC9zdHJpbmc+PGtleT5zaWduaW5nQ2VydGlmaWNhdGU8L2tleT48c3RyaW5nPjwvc3RyaW5nPjxrZXk+cHJvdmlzaW9uaW5nUHJvZmlsZXM8L2tleT48ZGljdC8+PC9kaWN0PjwvcGxpc3Q+' | base64 -d > exportOptions.plist
 
@@ -107,7 +115,7 @@ jobs:
             -exportPath ./output \
             -exportOptionsPlist exportOptions.plist
 
-      - name: Upload IPA Artifact
+      - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: threema-all-bundle-unsigned-ipa
