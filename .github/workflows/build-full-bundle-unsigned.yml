@@ -1,4 +1,4 @@
-name: Build Threema iOS | Route 1 Official Flow
+name: Build Threema iOS | Route1 Read Makefile + Official make
 on:
   workflow_dispatch:
 
@@ -39,12 +39,26 @@ jobs:
       - name: Fetch official dependencies (WebRTC + Carthage)
         run: ./scripts/build.sh --dependencies
 
-      - name: Search for libthreema related scripts / run script phases
+      - name: Read libthreemaSwift Makefile
         run: |
-          echo "===== Search for libthreema references ====="
-          grep -r "libthreema" --include="*.sh" --include="*.rb" --include="*.py" --include="*.pbxproj" --include="*.md" . || true
-          echo "===== Search for libthreema.xcframework ====="
-          grep -r "libthreema.xcframework" --include="*.sh" --include="*.pbxproj" --include="*.md" . || true
+          cd libthreemaSwift
+          echo "===== START Makefile ====="
+          cat Makefile
+          echo "===== END Makefile ====="
+
+      - name: List libthreemaSwift directory
+        run: ls -la libthreemaSwift/
+
+      - name: Build libthreema via official make libthreema-all
+        run: |
+          source "$HOME/.cargo/env"
+          cd libthreemaSwift
+          make libthreema-all
+
+      - name: Verify libthreema.xcframework exists
+        run: |
+          ls -la libthreemaSwift/
+          test -d libthreemaSwift/libthreema.xcframework && echo "✅ xcframework ready" || echo "❌ xcframework missing"
 
       - name: Show libthreemaSwift/Package.swift
         run: |
@@ -52,7 +66,7 @@ jobs:
           cat libthreemaSwift/Package.swift
           echo "===== END libthreemaSwift/Package.swift ====="
 
-      - name: Try normal build (let Xcode run build phases)
+      - name: Try normal build
         run: |
           source "$HOME/.cargo/env"
           xcodebuild build \
@@ -62,9 +76,6 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
-
-      - name: Check if libthreema.xcframework appeared
-        run: ls -la libthreemaSwift/
 
       - name: Archive project (No signing)
         run: |
